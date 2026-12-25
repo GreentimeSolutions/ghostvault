@@ -21,14 +21,14 @@
         </div>
       </div>
       <button id="passPill" class="pill" type="button" aria-expanded="false" aria-controls="passDrawer">
-        <span class="dot" id="passDot"></span><span id="passPillText">Access Pass: Locked</span>
+        <span class="dot" id="passDot"></span><span id="passPillText">1 Free Unlock Ready</span>
       </button>
     </header>
 
     <section id="passDrawer" class="drawer" hidden>
       <h2>Your Access Pass</h2>
-      <p class="muted">Hiding a secret is free. Revealing a secret needs an access pass: hold <strong>10,000,000 YOUCOG</strong> (the Youcognito community token on Base), or unlock with <strong>1.00 USDC on Base</strong>.</p>
-      <p id="passDrawerStatus" class="status">No pass verified yet.</p>
+      <p class="muted">Hiding a secret is always free, and your <strong>first reveal is free</strong> too. After that, hold <strong>10,000,000 YOUCOG</strong> (the Youcognito community token on Base) for unlimited GhostVault unlocks, or support the ecosystem with a voluntary USDC donation on Base.</p>
+      <p id="passDrawerStatus" class="status">Checking your free unlock...</p>
     </section>
 
     <nav class="tabs" role="tablist" aria-label="GhostVault mode">
@@ -81,7 +81,7 @@
 
       <div id="encodeResult" class="card result" hidden>
         <div class="card-head"><span class="step ok">&#10003;</span><h2>Secret hidden</h2></div>
-        <p class="muted small">Saved as a lossless PNG. Send or store this PNG, and keep your passphrase safe. Revealing it later needs the passphrase plus an access pass.</p>
+        <p class="muted small">Saved as a lossless PNG. Send or store this PNG, and keep your passphrase safe. Revealing it later needs the passphrase. Your first reveal is free.</p>
         <img id="resultImg" class="result-img" alt="Encoded GhostVault PNG preview" />
         <p id="resultInfo" class="muted small"></p>
         <div class="btn-row">
@@ -107,31 +107,34 @@
       </div>
 
       <div class="card" id="accessCard">
-        <div class="card-head"><span class="step">2</span><h2>Verify your Access Pass</h2></div>
-        <p id="accessStatus" class="status locked" role="status" aria-live="polite">Locked. Verify a pass below to reveal secrets.</p>
+        <div class="card-head"><span class="step">2</span><h2 id="accessTitle">Your Free First Unlock</h2></div>
+        <p id="accessStatus" class="status ok" role="status" aria-live="polite">1 Free Unlock Ready. Enter your passphrase below and tap Reveal Secret. No wallet or payment needed.</p>
 
-        <div class="path">
-          <h3>Path 1: 10,000,000 YOUCOG Community Token Pass</h3>
-          <button id="connectWallet" class="btn secondary" type="button">Connect Base Wallet</button>
-          <div class="or"><span>or check any Base address</span></div>
-          <label class="lbl" for="manualAddress">Base wallet address</label>
-          <div class="inline">
-            <input id="manualAddress" type="text" placeholder="0x..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" />
-            <button id="checkAddress" class="btn secondary" type="button">Check</button>
-          </div>
-        </div>
+        <div id="gateSupport" class="support" hidden></div>
 
-        <div class="path">
-          <h3>Path 2: 1.00 USDC on Base One-Time Unlock</h3>
-          <button id="payUsdc" class="btn secondary" type="button">Pay 1 USDC on Base</button>
-          <div class="or"><span>or paste a payment tx hash</span></div>
-          <label class="lbl" for="txHashInput">Base USDC transaction hash</label>
-          <div class="inline">
-            <input id="txHashInput" type="text" placeholder="0x..." autocomplete="off" autocapitalize="off" spellcheck="false" />
-            <button id="verifyTx" class="btn secondary" type="button">Verify</button>
+        <details id="passOptions" class="pass-options">
+          <summary>Have a YOUCOG pass or a Base donation? Verify it here</summary>
+          <div class="path">
+            <h3>10,000,000 YOUCOG Community Token Pass</h3>
+            <button id="connectWallet" class="btn secondary" type="button">Connect Base Wallet</button>
+            <div class="or"><span>or check any Base address</span></div>
+            <label class="lbl" for="manualAddress">Base wallet address</label>
+            <div class="inline">
+              <input id="manualAddress" type="text" placeholder="0x..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" />
+              <button id="checkAddress" class="btn secondary" type="button">Check</button>
+            </div>
           </div>
-          <p class="muted small">Send 1.00 USDC on Base to <span id="payToAddr" class="mono"></span> and paste the transaction hash.</p>
-        </div>
+
+          <div class="path">
+            <h3>Voluntary USDC Donation on Base</h3>
+            <label class="lbl" for="txHashInput">Base USDC donation transaction hash</label>
+            <div class="inline">
+              <input id="txHashInput" type="text" placeholder="0x..." autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button id="verifyTx" class="btn secondary" type="button">Verify</button>
+            </div>
+            <p class="muted small">A verified donation of 1.00 USDC or more on Base to <span class="mono pay-addr"></span> unlocks more reveals.</p>
+          </div>
+        </details>
       </div>
 
       <div class="card">
@@ -150,6 +153,7 @@
             <button id="copySecret" class="btn secondary" type="button">Copy</button>
             <button id="burnSecret" class="btn danger" type="button">Burn / Clear Memory</button>
           </div>
+          <div id="postUnlockSupport" class="support" hidden></div>
         </div>
       </div>
     </section>
@@ -164,10 +168,33 @@
     </section>
 
     <footer class="foot">
+      <p class="built-on"><span class="base-mark" aria-hidden="true"></span>Built on Base · Youcognito Virtual Privacy Ecosystem</p>
       <p>Secrets are encrypted with AES-256-GCM in your browser. GhostVault servers never see your secret, passphrase, or image.</p>
       <p><a href="https://youcognito.com" target="_blank" rel="noopener">Part of the Youcognito Virtual Privacy Ecosystem</a></p>
     </footer>
   </main>
+
+  <template id="supportTemplate">
+    <div class="support-inner">
+      <p class="support-kicker" data-kicker>Thanks for trying GhostVault</p>
+      <h3 class="support-title" data-title>Enjoyed your free reveal?</h3>
+      <div class="support-block">
+        <h4>Support the Base privacy ecosystem</h4>
+        <p class="muted small">If GhostVault was useful, consider a voluntary donation to support the Base privacy ecosystem.</p>
+        <p class="addr-line"><span class="mono pay-addr"></span></p>
+        <div class="btn-row">
+          <button class="btn secondary donate-btn" type="button">Donate $1 USDC on Base</button>
+          <button class="btn secondary copy-addr-btn" type="button">Copy Base Address</button>
+        </div>
+        <p class="status donate-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="support-block mission">
+        <h4>Hold 10,000,000 YOUCOG</h4>
+        <p class="muted small">Hold 10,000,000 YOUCOG, the Youcognito community token on Base (<span class="mono">0x92Bff5D88157114DfC4a0A00F3496AA7e2E7EbA3</span>), for unlimited GhostVault unlocks and to unlock the Deep AI Mission on youcognito.com.</p>
+        <a class="btn primary mission-btn" href="https://youcognito.com" target="_blank" rel="noopener">Open the Deep AI Mission on youcognito.com</a>
+      </div>
+    </div>
+  </template>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="/src/main.js"></script>
 </body>

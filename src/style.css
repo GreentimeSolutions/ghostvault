@@ -125,3 +125,25 @@ textarea:focus, input:focus { outline: 2px solid rgba(34, 211, 238, 0.6); border
 .foot a { color: var(--cyan); text-decoration: none; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #11182b; border: 1px solid var(--cyan); color: var(--text); padding: 10px 16px; border-radius: 12px; z-index: 10; max-width: 90vw; }
 @media (max-width: 380px) { .btn-row { grid-template-columns: 1fr; } }
+
+/* Free trial + support cards */
+.pill.trial .dot { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.pass-options { margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; background: rgba(20, 26, 44, 0.45); }
+.pass-options summary { min-height: 48px; display: flex; align-items: center; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 14px; color: #cfd7f2; list-style-position: inside; }
+.pass-options[open] summary { border-bottom: 1px solid var(--border); }
+.pass-options .path { margin: 12px; }
+.support { margin-top: 16px; }
+.support-inner { border-radius: 16px; padding: 14px; border: 1px solid rgba(167, 139, 250, 0.4); background: linear-gradient(160deg, rgba(34, 211, 238, 0.08), rgba(167, 139, 250, 0.10)); }
+.support-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan); }
+.support-title { margin: 4px 0 12px; font-size: 17px; }
+.support-block { padding: 12px; border-radius: 14px; background: rgba(7, 9, 15, 0.55); border: 1px solid var(--border); }
+.support-block + .support-block { margin-top: 10px; }
+.support-block h4 { margin: 0 0 6px; font-size: 15px; }
+.support-block p { margin: 0 0 8px; }
+.addr-line { padding: 10px; border-radius: 10px; background: #090c16; border: 1px dashed #34406a; }
+.support .btn-row { margin-top: 4px; }
+.support .btn { font-size: 15px; }
+.mission-btn { margin-top: 4px; font-size: 15px; }
+.built-on { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #cfd7f2; }
+.base-mark { width: 12px; height: 12px; border-radius: 3px; background: #0052ff; display: inline-block; }
+.support .mono { font-size: 10px; letter-spacing: -0.3px; }

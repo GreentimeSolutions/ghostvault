@@ -78,3 +78,18 @@ test("validators and formatting", () => {
   assert.equal(passphraseStrength("").score, 0);
   assert.ok(passphraseStrength("Tr0ub4dour&-correct").score >= 4);
 });
+
+import { makeTrialCookieValue, isValidTrialUsed, trialCookieHeader, parseCookies } from "../api/_lib.js";
+
+test("free trial cookie is signed, tamper-proof, and has required attributes", () => {
+  process.env.VAULT_PEPPER = process.env.VAULT_PEPPER || "unit-test-pepper-0123456789abcdef";
+  const v = makeTrialCookieValue();
+  assert.ok(isValidTrialUsed(v));
+  assert.ok(!isValidTrialUsed(v.slice(0, -2) + "xx"));
+  assert.ok(!isValidTrialUsed("used.abc.forged"));
+  assert.ok(!isValidTrialUsed(undefined));
+  const h = trialCookieHeader(v);
+  for (const attr of ["HttpOnly", "SameSite=Lax", "Path=/", "Max-Age=31536000", "Secure"]) assert.ok(h.includes(attr), attr);
+  assert.ok(h.startsWith("gv_trial=" + v));
+  assert.equal(parseCookies({ headers: { cookie: "a=1; gv_trial=" + v } }).gv_trial, v);
+});

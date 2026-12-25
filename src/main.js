@@ -321,30 +321,97 @@ $("extractFile").addEventListener("change", async (e) => {
   await loadExtractBlob(f, f.name);
 });
 
-// ---------- Access ----------
+// ---------- Access + free first unlock ----------
+const TRIAL_LS_KEY = "gv_trial_used";
+state.trialUsed = false;
+state.passVerified = false;
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+function renderAccessState() {
+  const pill = $("passPill");
+  const status = $("accessStatus");
+  const gate = $("gateSupport");
+  if (state.passVerified) {
+    pill.classList.add("unlocked");
+    pill.classList.remove("trial");
+    gate.hidden = true;
+    $("accessTitle").textContent = "Access Pass Verified";
+    return;
+  }
+  pill.classList.remove("unlocked");
+  if (!state.trialUsed) {
+    pill.classList.add("trial");
+    $("passPillText").textContent = "1 Free Unlock Ready";
+    $("accessTitle").textContent = "Your Free First Unlock";
+    if (!/^Locked|No wallet|Enter a valid|cancelled|Could not|below/.test(status.textContent)) {
+      setStatus(status, "1 Free Unlock Ready. Enter your passphrase below and tap Reveal Secret. No wallet or payment needed.", "ok");
+    }
+    gate.hidden = true;
+  } else {
+    pill.classList.remove("trial");
+    $("passPillText").textContent = "Free Unlock Used";
+    $("accessTitle").textContent = "Free Unlock Used";
+    if (!status.classList.contains("err")) {
+      setStatus(status, "Your free first unlock has been used. Hold 10,000,000 YOUCOG for unlimited unlocks, or support the ecosystem with a voluntary Base donation.", "locked");
+    }
+    gate.hidden = false;
+    $("passOptions").open = true;
+  }
+  $("passDrawerStatus").textContent = state.trialUsed ? "Free Unlock Used." : "1 Free Unlock Ready.";
+}
+
+function markTrialUsed() {
+  state.trialUsed = true;
+  lsSet(TRIAL_LS_KEY, "1");
+}
+
+async function refreshTrialStatus() {
+  state.trialUsed = lsGet(TRIAL_LS_KEY) === "1";
+  renderAccessState();
+  try {
+    const { status, data } = await api("/api/access");
+    if (status === 200 && typeof data.trialUsed === "boolean") {
+      state.trialUsed = data.trialUsed;
+      if (data.trialUsed) lsSet(TRIAL_LS_KEY, "1"); else { try { localStorage.removeItem(TRIAL_LS_KEY); } catch {} }
+      renderAccessState();
+    }
+  } catch {}
+}
+
 function setAccess(access, message) {
   state.access = access;
-  const pill = $("passPill");
-  if (access) {
-    pill.classList.add("unlocked");
-    $("passPillText").textContent = "Access Pass: Unlocked";
-    setStatus($("accessStatus"), message, "ok");
-    $("accessStatus").classList.add("ok");
-    $("passDrawerStatus").textContent = message;
-    if (/denied/i.test($("revealStatus").textContent)) setStatus($("revealStatus"), "");
-  } else {
-    pill.classList.remove("unlocked");
-    $("passPillText").textContent = "Access Pass: Locked";
-  }
+  state.passVerified = true;
+  $("passPillText").textContent = "Access Pass: Unlocked";
+  setStatus($("accessStatus"), message, "ok");
+  $("passDrawerStatus").textContent = message;
+  if (/denied|used/i.test($("revealStatus").textContent)) setStatus($("revealStatus"), "");
+  renderAccessState();
+  $("passDrawerStatus").textContent = message;
 }
 
 function denied(message) {
   state.access = null;
-  $("passPill").classList.remove("unlocked");
-  $("passPillText").textContent = "Access Pass: Locked";
+  state.passVerified = false;
   const el = $("accessStatus");
   setStatus(el, message, "err");
   $("passDrawerStatus").textContent = message;
+  renderAccessStateKeepingStatus();
+}
+
+function renderAccessStateKeepingStatus() {
+  const pill = $("passPill");
+  pill.classList.remove("unlocked");
+  if (state.trialUsed) {
+    pill.classList.remove("trial");
+    $("passPillText").textContent = "Free Unlock Used";
+    $("gateSupport").hidden = false;
+    $("passOptions").open = true;
+  } else {
+    pill.classList.add("trial");
+    $("passPillText").textContent = "1 Free Unlock Ready";
+  }
 }
 
 async function checkAccess(body, busyEl) {
@@ -359,11 +426,11 @@ async function checkAccess(body, busyEl) {
       return true;
     }
     if (data.authorized && data.method === "usdc_payment") {
-      const msg = "Unlocked with a verified " + data.paid + " USDC payment on Base.";
+      const msg = "Unlocked with a verified " + data.paid + " USDC donation on Base. Thank you for supporting the Base privacy ecosystem.";
       setAccess({ txHash: data.txHash, method: data.method }, msg);
       return true;
     }
-    denied("Locked. " + (data.reason || "No valid access pass found."));
+    denied("Locked. " + (data.reason || "No valid access pass found.") + (state.trialUsed ? "" : " Your free first unlock is still ready."));
     return false;
   } catch {
     denied("Network error while checking Base. Please try again.");
@@ -426,28 +493,77 @@ async function waitForReceipt(eth, hash) {
   return null;
 }
 
-$("payUsdc").addEventListener("click", async () => {
-  const eth = window.ethereum;
-  if (!eth) {
-    setStatus($("accessStatus"), "No wallet found in this browser. Send 1.00 USDC on Base to " + PAY_TO + " from any wallet, then paste the transaction hash below.", "locked");
-    $("txHashInput").focus();
+// ---------- Support cards (donation + YOUCOG Deep AI Mission) ----------
+function mountSupport(container, variant) {
+  if (container.dataset.mounted) return;
+  const tpl = $("supportTemplate");
+  container.appendChild(tpl.content.cloneNode(true));
+  container.dataset.mounted = "1";
+  container.querySelectorAll(".pay-addr").forEach((el) => { el.textContent = PAY_TO; });
+  if (variant === "gate") {
+    container.querySelector("[data-kicker]").textContent = "Keep revealing with GhostVault";
+    container.querySelector("[data-title]").textContent = "Your free first unlock has been used";
+  } else {
+    container.querySelector("[data-kicker]").textContent = "Your free first reveal is complete";
+    container.querySelector("[data-title]").textContent = "Enjoyed GhostVault? Help it grow on Base";
+  }
+}
+function mountAllSupport() {
+  mountSupport($("postUnlockSupport"), "post");
+  mountSupport($("gateSupport"), "gate");
+  document.querySelectorAll(".pay-addr").forEach((el) => { el.textContent = PAY_TO; });
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand && document.execCommand("copy");
+    ta.remove();
+    return !!ok;
+  } catch { return false; }
+}
+
+document.addEventListener("click", async (e) => {
+  const copyBtn = e.target.closest && e.target.closest(".copy-addr-btn");
+  if (copyBtn) {
+    const ok = await copyText(PAY_TO);
+    copyBtn.textContent = ok ? "Copied" : "Copy Base Address";
+    toast(ok ? "Base address copied" : "Press and hold the address to copy it");
+    setTimeout(() => { copyBtn.textContent = "Copy Base Address"; }, 1800);
     return;
   }
-  try {
-    const accounts = await eth.request({ method: "eth_requestAccounts" });
-    const from = accounts && accounts[0];
-    await ensureBase(eth);
-    setStatus($("accessStatus"), "Confirm the 1.00 USDC payment in your wallet...");
-    const hash = await eth.request({
-      method: "eth_sendTransaction",
-      params: [{ from, to: USDC_BASE, data: usdcTransferCalldata(), value: "0x0" }],
-    });
-    $("txHashInput").value = hash;
-    setStatus($("accessStatus"), "Payment sent. Waiting for Base confirmation...");
-    await waitForReceipt(eth, hash);
-    await checkAccess({ txHash: hash }, $("payUsdc"));
-  } catch (e) {
-    denied(e && e.code === 4001 ? "Payment was cancelled in the wallet." : "Payment could not be sent: " + ((e && e.message) || "unknown error"));
+  const donateBtn = e.target.closest && e.target.closest(".donate-btn");
+  if (donateBtn) {
+    const statusEl = donateBtn.closest(".support-block").querySelector(".donate-status");
+    const eth = window.ethereum;
+    if (!eth) {
+      setStatus(statusEl, "No wallet found in this browser. Tap Copy Base Address, send 1.00 USDC on Base from your wallet app, then paste the transaction hash under Verify.", "locked");
+      $("passOptions").open = true;
+      return;
+    }
+    donateBtn.disabled = true;
+    try {
+      const accounts = await eth.request({ method: "eth_requestAccounts" });
+      const from = accounts && accounts[0];
+      await ensureBase(eth);
+      setStatus(statusEl, "Confirm the voluntary 1.00 USDC donation in your wallet...");
+      const hash = await eth.request({
+        method: "eth_sendTransaction",
+        params: [{ from, to: USDC_BASE, data: usdcTransferCalldata(), value: "0x0" }],
+      });
+      $("txHashInput").value = hash;
+      setStatus(statusEl, "Thank you! Donation sent. Waiting for Base confirmation...");
+      await waitForReceipt(eth, hash);
+      const ok = await checkAccess({ txHash: hash }, null);
+      setStatus(statusEl, ok ? "Thank you for supporting the Base privacy ecosystem. Your donation is verified, so more reveals are unlocked." : "Donation sent. If it does not verify yet, paste the transaction hash under Verify in a moment.", ok ? "ok" : "locked");
+    } catch (err) {
+      setStatus(statusEl, err && err.code === 4001 ? "Donation was cancelled in the wallet." : "Donation could not be sent: " + ((err && err.message) || "unknown error"), "err");
+    } finally {
+      donateBtn.disabled = false;
+    }
   }
 });
 
@@ -459,28 +575,47 @@ $("revealBtn").addEventListener("click", async () => {
   if (!pass) return setStatus(status, "Enter the passphrase used when the secret was hidden.", "err");
   const btn = $("revealBtn");
   btn.disabled = true;
-  setStatus(status, "Checking your access pass...");
+  setStatus(status, "Unlocking...");
   try {
     const body = { envelopeId: state.extractEnvelopeId };
     if (state.access && state.access.walletAddress) body.walletAddress = state.access.walletAddress;
     if (state.access && state.access.txHash) body.txHash = state.access.txHash;
     const { status: s, data } = await api("/api/unlock", body);
     if (s === 403) {
-      denied("Locked. " + (data.reason || data.error || "An access pass is required to reveal secrets."));
-      return setStatus(status, "Reveal denied. Verify an access pass above first.", "err");
+      if (data.trialUsed) markTrialUsed();
+      $("revealedSecret").value = "";
+      $("revealResult").hidden = true;
+      $("postUnlockSupport").hidden = true;
+      if (!state.passVerified) {
+        setStatus($("accessStatus"), data.freeTrialAvailable ? (data.error || "That pass could not be verified.") : "Your free first unlock has been used. Hold 10,000,000 YOUCOG for unlimited unlocks, or support the ecosystem with a voluntary Base donation.", data.freeTrialAvailable ? "err" : "locked");
+      }
+      renderAccessStateKeepingStatus();
+      if (state.trialUsed && !state.passVerified) {
+        $("gateSupport").hidden = false;
+        $("gateSupport").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return setStatus(status, data.freeTrialAvailable ? "That pass could not be verified. Your free first unlock is still ready." : "Reveal locked. Your free first unlock has been used. See the options above to keep revealing.", "err");
     }
     if (s !== 200 || !data.sealingKey) return setStatus(status, data.error || "Could not unlock right now.", "err");
-    if (!state.access) setAccess({ method: data.method }, "Unlocked.");
+    const freeTrial = data.mode === "free-trial";
+    if (freeTrial) markTrialUsed();
     setStatus(status, "Decrypting on your device...");
     try {
       const secret = await openSecret({ payload: state.extractPayload, passphrase: pass, sealingKey: data.sealingKey });
       $("revealedSecret").value = secret;
       $("revealResult").hidden = false;
-      setStatus(status, "Secret revealed. It was decrypted locally in your browser.", "ok");
+      setStatus(status, freeTrial ? "Secret revealed with your free first unlock. It was decrypted locally in your browser." : "Secret revealed. It was decrypted locally in your browser.", "ok");
+      if (freeTrial) {
+        $("postUnlockSupport").hidden = false;
+        renderAccessStateKeepingStatus();
+        $("passDrawerStatus").textContent = "Free Unlock Used.";
+      }
     } catch (e) {
       $("revealedSecret").value = "";
       $("revealResult").hidden = true;
-      setStatus(status, e.message || "Could not decrypt.", "err");
+      $("postUnlockSupport").hidden = true;
+      setStatus(status, (e.message || "Could not decrypt.") + (freeTrial ? " Note: your free first unlock was used for this attempt." : ""), "err");
+      if (freeTrial) renderAccessStateKeepingStatus();
     }
   } catch {
     setStatus(status, "Network error while unlocking. Please try again.", "err");
@@ -492,15 +627,11 @@ $("revealBtn").addEventListener("click", async () => {
 $("copySecret").addEventListener("click", async () => {
   const text = $("revealedSecret").value;
   if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-    toast("Secret copied");
+  const ok = await copyText(text);
+  toast(ok ? "Secret copied" : "Press and hold the secret to copy it");
+  if (ok) {
     $("copySecret").textContent = "Copied";
     setTimeout(() => { $("copySecret").textContent = "Copy"; }, 1800);
-  } catch {
-    $("revealedSecret").select();
-    const ok = document.execCommand && document.execCommand("copy");
-    toast(ok ? "Secret copied" : "Press and hold the secret to copy it");
   }
 });
 
@@ -516,4 +647,5 @@ $("burnSecret").addEventListener("click", () => {
   setStatus($("revealStatus"), "Burned. The revealed secret and passphrase were cleared from memory.", "ok");
 });
 
-$("payToAddr").textContent = PAY_TO;
+mountAllSupport();
+refreshTrialStatus();

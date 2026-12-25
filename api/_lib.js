@@ -170,3 +170,47 @@ export async function verifyAccess(body) {
   const last = results[results.length - 1];
   return { ...last, ok: true, authorized: false, method: null };
 }
+
+// ---- Free first unlock trial cookie (stateless, HMAC-signed with VAULT_PEPPER) ----
+export const TRIAL_COOKIE = "gv_trial";
+export const TRIAL_MAX_AGE = 31536000;
+
+function trialSig(payload) {
+  if (!pepperConfigured()) throw new HttpError(503, "Vault sealing is not configured on the server.", "pepper_missing");
+  return crypto.createHmac("sha256", process.env.VAULT_PEPPER).update("ghostvault:trial:v1:" + payload).digest("base64url");
+}
+
+export function parseCookies(req) {
+  const out = {};
+  const raw = (req.headers && req.headers.cookie) || "";
+  for (const part of String(raw).split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    const k = part.slice(0, i).trim();
+    const v = part.slice(i + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
+}
+
+export function makeTrialCookieValue(now = Date.now()) {
+  const payload = "used." + Math.floor(now / 1000).toString(36);
+  return payload + "." + trialSig(payload);
+}
+
+export function isValidTrialUsed(value) {
+  if (typeof value !== "string") return false;
+  const parts = value.split(".");
+  if (parts.length !== 3 || parts[0] !== "used" || !/^[0-9a-z]+$/.test(parts[1])) return false;
+  const expected = Buffer.from(trialSig(parts[0] + "." + parts[1]));
+  const got = Buffer.from(parts[2]);
+  return expected.length === got.length && crypto.timingSafeEqual(expected, got);
+}
+
+export function trialUsedFromRequest(req) {
+  return isValidTrialUsed(parseCookies(req)[TRIAL_COOKIE]);
+}
+
+export function trialCookieHeader(value = makeTrialCookieValue()) {
+  return TRIAL_COOKIE + "=" + value + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=" + TRIAL_MAX_AGE + "; Secure";
+}
