@@ -653,7 +653,7 @@ $("revealBtn").addEventListener("click", async () => {
       setStatus(status, freeTrial ? "Secret revealed with your free first unlock. It was decrypted locally in your browser." : "Secret revealed. It was decrypted locally in your browser.", "ok");
       if (freeTrial) {
         $("postUnlockSupport").hidden = false;
-        renderAccessStateKeepingStatus();
+        renderAccessState();
         $("passDrawerStatus").textContent = "Free Unlock Used.";
       }
     } catch (e) {
