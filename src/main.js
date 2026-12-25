@@ -351,7 +351,7 @@ async function checkAccess(body, busyEl) {
   setStatus($("accessStatus"), "Checking on Base...");
   try {
     const { status, data } = await api("/api/access", body);
-    if (status !== 200) { denied(data.error || "Could not verify that pass."); return false; }
+    if (status !== 200) { denied("Locked. " + (data.error || data.reason || "Could not verify that pass.")); return false; }
     if (data.authorized && data.method === "youcog_holder") {
       const msg = "Unlocked with the YOUCOG community token pass. " + data.walletAddress + " holds " + data.balanceFormatted + " YOUCOG.";
       setAccess({ walletAddress: data.walletAddress, method: data.method }, msg);

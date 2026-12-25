@@ -96,7 +96,7 @@ textarea { resize: vertical; }
 textarea:focus, input:focus { outline: 2px solid rgba(34, 211, 238, 0.6); border-color: transparent; }
 #secretInput.masked { -webkit-text-security: disc; }
 .field-wrap { position: relative; }
-.field-wrap .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 40px; padding: 4px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--cyan); font-weight: 700; cursor: pointer; }
+.field-wrap .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 44px; min-width: 52px; padding: 4px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--cyan); font-weight: 700; cursor: pointer; }
 .field-wrap input { padding-right: 70px; }
 .row-between { margin-top: 8px; }
 .strength { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
@@ -110,7 +110,7 @@ textarea:focus, input:focus { outline: 2px solid rgba(34, 211, 238, 0.6); border
 .status.locked { color: var(--amber); margin-top: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; color: #cfd7f2; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: -0.2px; overflow-wrap: anywhere; color: #cfd7f2; }
 .path { margin-top: 14px; padding: 12px; border-radius: 14px; background: rgba(20, 26, 44, 0.7); border: 1px solid var(--border); }
 .or { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
