@@ -2,6 +2,7 @@ import {
   capacityBytes, maxSecretBytes, sealSecret, openSecret, embedBytes, readPayloadFromPixels,
   usdcTransferCalldata, passphraseStrength, USDC_BASE, PAY_TO,
 } from "./vault.js";
+import { encodePngRgb, decodePng, isPng, isJpeg, isWebp, stealthFilename, JPEG_REENCODED_MESSAGE, PngError } from "./png.js";
 
 const $ = (id) => document.getElementById(id);
 const BASE_CHAIN_HEX = "0x2105";
@@ -265,17 +266,30 @@ $("hideBtn").addEventListener("click", async () => {
     const ctx = out.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(src, 0, 0);
     const img = ctx.getImageData(0, 0, out.width, out.height);
+    // Flatten any transparency onto opaque pixels, then write PNG bytes directly in pure JS
+    // (8-bit RGB, no metadata chunks) so the hidden LSBs are stored exactly as embedded.
+    const px = img.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const a = px[i + 3];
+      if (a !== 255) {
+        px[i] = Math.round((px[i] * a) / 255);
+        px[i + 1] = Math.round((px[i + 1] * a) / 255);
+        px[i + 2] = Math.round((px[i + 2] * a) / 255);
+        px[i + 3] = 255;
+      }
+    }
     embedBytes(img.data, payload);
     ctx.putImageData(img, 0, 0);
-    const blob = await canvasToBlob(out);
+    const pngBytes = await encodePngRgb(px, out.width, out.height);
+    const blob = new Blob([pngBytes], { type: "image/png" });
     if (state.encodedUrl) URL.revokeObjectURL(state.encodedUrl);
     state.encodedBlob = blob;
     state.encodedUrl = URL.createObjectURL(blob);
-    state.encodedName = "ghostvault-" + data.envelopeId.slice(0, 8) + ".png";
+    state.encodedName = stealthFilename();
     $("downloadBtn").href = state.encodedUrl;
     $("downloadBtn").setAttribute("download", state.encodedName);
     $("resultImg").src = state.encodedUrl;
-    $("resultInfo").textContent = state.encodedName + " (" + Math.round(blob.size / 1024).toLocaleString() + " KB), envelope " + data.envelopeId.slice(0, 8);
+    $("resultInfo").textContent = state.encodedName + " (" + Math.round(blob.size / 1024).toLocaleString() + " KB)";
     $("encodeResult").hidden = false;
     setStatus(status, "Done. Your secret is encrypted and hidden inside the PNG.", "ok");
     $("encodeResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -289,29 +303,61 @@ $("hideBtn").addEventListener("click", async () => {
 $("sendToExtract").addEventListener("click", async () => {
   if (!state.encodedBlob) return;
   showTab("extract");
-  await loadExtractBlob(state.encodedBlob, state.encodedName || "ghostvault.png");
+  await loadExtractBlob(state.encodedBlob, state.encodedName || "the PNG");
 });
 
 // ---------- Extract ----------
+function pixelsToCanvas(rgba, width, height) {
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+  return c;
+}
+
+// Reads the uploaded bytes directly. PNGs are decoded in pure JS so the RGB LSBs are read exactly
+// as stored, never through <img>/canvas, which can alter pixels on some Android browsers.
 async function loadExtractBlob(blob, name) {
   const detect = $("detectStatus");
   state.extractPayload = null;
   state.extractEnvelopeId = null;
+  $("extractPreviewWrap").hidden = true;
   try {
-    const c = await fileToCanvas(blob);
-    drawPreview($("extractPreview"), c);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (isJpeg(bytes)) {
+      setStatus(detect, JPEG_REENCODED_MESSAGE, "err");
+      return;
+    }
+    if (isWebp(bytes)) {
+      setStatus(detect, "This file is a WebP image, not the original PNG, so the hidden data is gone. Send or pick the original PNG as a File/Document instead.", "err");
+      return;
+    }
+    if (!isPng(bytes)) {
+      setStatus(detect, "This file is not a PNG. Upload the original PNG" + (name ? " (" + name + " is not a PNG)" : "") + ".", "err");
+      return;
+    }
+    let decoded;
+    try {
+      decoded = await decodePng(bytes);
+    } catch (e) {
+      if (e instanceof PngError && e.code === "unsupported") {
+        setStatus(detect, "This PNG uses a format GhostVault cannot read (" + e.message + "). Use the original PNG exactly as it was downloaded.", "err");
+        return;
+      }
+      throw e;
+    }
+    drawPreview($("extractPreview"), pixelsToCanvas(decoded.rgba, decoded.width, decoded.height));
     $("extractPreviewWrap").hidden = false;
-    const px = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
-    const found = readPayloadFromPixels(px);
+    const found = readPayloadFromPixels(decoded.rgba);
     if (!found) {
-      setStatus(detect, "No GhostVault payload found in " + (name || "this image") + ". Make sure it is the original GhostVault PNG.", "err");
+      setStatus(detect, "No hidden payload found in " + (name || "this image") + ". Make sure it is the original PNG, saved and sent as a File/Document without compression.", "err");
       return;
     }
     state.extractPayload = found.payload;
     state.extractEnvelopeId = found.header.envelopeId;
     setStatus(detect, "GhostVault v1 payload detected (encrypted). Envelope " + found.header.envelopeId.slice(0, 8) + ", " + found.header.length + " bytes.", "ok");
   } catch {
-    setStatus(detect, "Could not read that image. Upload the original GhostVault PNG.", "err");
+    setStatus(detect, "Could not read that image. Upload the original PNG.", "err");
   }
 }
 

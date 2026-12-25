@@ -96,13 +96,14 @@
       <div class="card">
         <div class="card-head"><span class="step">1</span><h2>Load a GhostVault PNG</h2></div>
         <label id="extractDrop" class="drop" for="extractFile">
-          <input id="extractFile" type="file" accept="image/png" />
+          <input id="extractFile" type="file" accept="image/png,.png,application/octet-stream" />
           <span class="drop-title">Tap to upload a GhostVault PNG</span>
           <span class="drop-sub">Use the original PNG. Screenshots or re-saved JPGs lose the hidden data.</span>
         </label>
         <div id="extractPreviewWrap" class="preview" hidden>
           <canvas id="extractPreview" aria-label="Loaded image preview"></canvas>
         </div>
+        <p class="muted small android-tip">Tip on Android: pick from Downloads/Files, and when texting it, send as a File/Document so it isn't compressed to JPEG.</p>
         <p id="detectStatus" class="status" role="status" aria-live="polite"></p>
       </div>
 
