@@ -170,10 +170,11 @@
     </section>
 
     <section class="card ecosystem">
-      <h2>Coming Next in the Youcognito Virtual Privacy Ecosystem</h2>
-      <div class="companions">
-        <div class="companion"><span class="badge soon">Coming soon</span><h3>GhostScrub</h3><p>Metadata scrubber that removes GPS, camera EXIF, and C2PA tags from photos and PDFs in your browser.</p></div>
-        <div class="companion"><span class="badge soon">Coming soon</span><h3>GhostDrop</h3><p>Burn-after-reading links for sensitive notes and files, with the key kept in the link itself.</p></div>
+      <h2>Youcognito Privacy Suite</h2>
+      <div class="suite" role="navigation" aria-label="Youcognito Privacy Suite">
+        <span class="suite-item current" aria-current="page"><span class="badge free">App 1</span><strong>GhostVault</strong><span>Hide a secret inside a photo</span></span>
+        <a class="suite-item" href="https://ghostscrub-taupe.vercel.app" target="_blank" rel="noopener"><span class="badge free">App 2</span><strong>GhostScrub</strong><span>Strip photo metadata leaks</span></a>
+        <a class="suite-item" href="https://ghostdrop-beta.vercel.app" target="_blank" rel="noopener"><span class="badge free">App 3</span><strong>GhostDrop</strong><span>Burn-after-reading links</span></a>
       </div>
       <a class="btn secondary" href="https://youcognito.com" target="_blank" rel="noopener">Visit youcognito.com</a>
     </section>
@@ -181,7 +182,12 @@
     <footer class="foot">
       <p class="built-on"><span class="base-mark" aria-hidden="true"></span>Built on Base · Youcognito Virtual Privacy Ecosystem</p>
       <p>Secrets are encrypted with AES-256-GCM in your browser. GhostVault servers never see your secret, passphrase, or image.</p>
-      <p><a href="https://youcognito.com" target="_blank" rel="noopener">Part of the Youcognito Virtual Privacy Ecosystem</a></p>
+      <nav class="eco-links" aria-label="Youcognito Privacy Suite">
+        <a href="https://youcognito.com" target="_blank" rel="noopener">youcognito.com</a>
+        <span aria-current="page">GhostVault</span>
+        <a href="https://ghostscrub-taupe.vercel.app" target="_blank" rel="noopener">GhostScrub</a>
+        <a href="https://ghostdrop-beta.vercel.app" target="_blank" rel="noopener">GhostDrop</a>
+      </nav>
     </footer>
   </main>
 
