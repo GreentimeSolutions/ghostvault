@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090f" />
+  <meta name="description" content="GhostVault hides an encrypted secret inside any image, right in your browser. Part of the Youcognito Virtual Privacy Ecosystem." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307090f'/%3E%3Cpath d='M32 10c-11 0-18 8-18 19v23l6-5 6 5 6-5 6 5 6-5 6 5V29c0-11-7-19-18-19z' fill='%2322d3ee'/%3E%3Ccircle cx='25' cy='29' r='3.5' fill='%2307090f'/%3E%3Ccircle cx='39' cy='29' r='3.5' fill='%2307090f'/%3E%3C/svg%3E" />
+  <title>GhostVault | Youcognito Virtual Privacy Ecosystem</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c-13 0-22 10-22 23v27l7-6 7.5 6 7.5-6 7.5 6 7.5-6 7 6V29C54 16 45 6 32 6z" fill="url(#g)"/><circle cx="24" cy="29" r="4" fill="#07090f"/><circle cx="40" cy="29" r="4" fill="#07090f"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs></svg>
+        <div>
+          <h1>GhostVault</h1>
+          <a class="eco" href="https://youcognito.com" target="_blank" rel="noopener">Part of the Youcognito Virtual Privacy Ecosystem</a>
+        </div>
+      </div>
+      <button id="passPill" class="pill" type="button" aria-expanded="false" aria-controls="passDrawer">
+        <span class="dot" id="passDot"></span><span id="passPillText">Access Pass: Locked</span>
+      </button>
+    </header>
+
+    <section id="passDrawer" class="drawer" hidden>
+      <h2>Your Access Pass</h2>
+      <p class="muted">Hiding a secret is free. Revealing a secret needs an access pass: hold <strong>10,000,000 YOUCOG</strong> (the Youcognito community token on Base), or unlock with <strong>1.00 USDC on Base</strong>.</p>
+      <p id="passDrawerStatus" class="status">No pass verified yet.</p>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="GhostVault mode">
+      <button id="tabEncode" class="tab active" role="tab" aria-selected="true" aria-controls="panelEncode" type="button">Hide Secret</button>
+      <button id="tabExtract" class="tab" role="tab" aria-selected="false" aria-controls="panelExtract" type="button">Reveal Secret</button>
+    </nav>
+
+    <!-- ENCODE -->
+    <section id="panelEncode" class="panel" role="tabpanel" aria-labelledby="tabEncode">
+      <div class="card">
+        <div class="card-head"><span class="step">1</span><h2>Choose an image</h2><span class="badge free">Free</span></div>
+        <label id="encodeDrop" class="drop" for="encodeFile">
+          <input id="encodeFile" type="file" accept="image/png,image/jpeg,image/webp" />
+          <span class="drop-title">Tap to upload a PNG, JPG, or WebP</span>
+          <span class="drop-sub">Your image never leaves your phone.</span>
+        </label>
+        <button id="sampleGhost" class="btn secondary" type="button">Use Sample Ghost</button>
+        <div id="encodePreviewWrap" class="preview" hidden>
+          <canvas id="encodePreview" aria-label="Image preview"></canvas>
+          <p id="encodeImageInfo" class="muted small"></p>
+        </div>
+        <div id="capacityWrap" class="capacity" hidden>
+          <div class="capacity-row"><span>Byte Capacity Meter</span><strong id="capacityText"></strong></div>
+          <div class="meter"><div id="capacityBar" class="meter-fill"></div></div>
+          <p id="capacityNote" class="muted small"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="step">2</span><h2>Write your secret</h2></div>
+        <label class="lbl" for="secretInput">Secret message, password, or backup note</label>
+        <div class="field-wrap">
+          <textarea id="secretInput" rows="4" placeholder="Type the secret to hide..." autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        </div>
+        <div class="row-between">
+          <button id="toggleSecret" class="btn ghost small-btn" type="button" aria-pressed="false">Show secret</button>
+          <span id="secretBytes" class="muted small">0 bytes</span>
+        </div>
+
+        <label class="lbl" for="encodePass">Passphrase</label>
+        <div class="field-wrap">
+          <input id="encodePass" type="password" placeholder="A passphrase only you know" autocomplete="new-password" />
+          <button id="toggleEncodePass" class="eye" type="button" aria-label="Show passphrase">Show</button>
+        </div>
+        <div class="strength"><div class="meter"><div id="strengthBar" class="meter-fill"></div></div><span id="strengthLabel" class="muted small">Passphrase strength: None</span></div>
+      </div>
+
+      <button id="hideBtn" class="btn primary big" type="button">Hide Secret</button>
+      <p id="encodeStatus" class="status" role="status" aria-live="polite"></p>
+
+      <div id="encodeResult" class="card result" hidden>
+        <div class="card-head"><span class="step ok">&#10003;</span><h2>Secret hidden</h2></div>
+        <p class="muted small">Saved as a lossless PNG. Send or store this PNG, and keep your passphrase safe. Revealing it later needs the passphrase plus an access pass.</p>
+        <img id="resultImg" class="result-img" alt="Encoded GhostVault PNG preview" />
+        <p id="resultInfo" class="muted small"></p>
+        <div class="btn-row">
+          <a id="downloadBtn" class="btn primary" download>Download Ghost PNG</a>
+          <button id="sendToExtract" class="btn secondary" type="button">Send to Extract Tab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXTRACT -->
+    <section id="panelExtract" class="panel" role="tabpanel" aria-labelledby="tabExtract" hidden>
+      <div class="card">
+        <div class="card-head"><span class="step">1</span><h2>Load a GhostVault PNG</h2></div>
+        <label id="extractDrop" class="drop" for="extractFile">
+          <input id="extractFile" type="file" accept="image/png" />
+          <span class="drop-title">Tap to upload a GhostVault PNG</span>
+          <span class="drop-sub">Use the original PNG. Screenshots or re-saved JPGs lose the hidden data.</span>
+        </label>
+        <div id="extractPreviewWrap" class="preview" hidden>
+          <canvas id="extractPreview" aria-label="Loaded image preview"></canvas>
+        </div>
+        <p id="detectStatus" class="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card" id="accessCard">
+        <div class="card-head"><span class="step">2</span><h2>Verify your Access Pass</h2></div>
+        <p id="accessStatus" class="status locked" role="status" aria-live="polite">Locked. Verify a pass below to reveal secrets.</p>
+
+        <div class="path">
+          <h3>Path 1: 10,000,000 YOUCOG Community Token Pass</h3>
+          <button id="connectWallet" class="btn secondary" type="button">Connect Base Wallet</button>
+          <div class="or"><span>or check any Base address</span></div>
+          <label class="lbl" for="manualAddress">Base wallet address</label>
+          <div class="inline">
+            <input id="manualAddress" type="text" placeholder="0x..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" />
+            <button id="checkAddress" class="btn secondary" type="button">Check</button>
+          </div>
+        </div>
+
+        <div class="path">
+          <h3>Path 2: 1.00 USDC on Base One-Time Unlock</h3>
+          <button id="payUsdc" class="btn secondary" type="button">Pay 1 USDC on Base</button>
+          <div class="or"><span>or paste a payment tx hash</span></div>
+          <label class="lbl" for="txHashInput">Base USDC transaction hash</label>
+          <div class="inline">
+            <input id="txHashInput" type="text" placeholder="0x..." autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button id="verifyTx" class="btn secondary" type="button">Verify</button>
+          </div>
+          <p class="muted small">Send 1.00 USDC on Base to <span id="payToAddr" class="mono"></span> and paste the transaction hash.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="step">3</span><h2>Reveal</h2></div>
+        <label class="lbl" for="extractPass">Passphrase</label>
+        <div class="field-wrap">
+          <input id="extractPass" type="password" placeholder="The passphrase used when hiding" autocomplete="off" />
+          <button id="toggleExtractPass" class="eye" type="button" aria-label="Show passphrase">Show</button>
+        </div>
+        <button id="revealBtn" class="btn primary big" type="button">Reveal Secret</button>
+        <p id="revealStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="revealResult" hidden>
+          <label class="lbl" for="revealedSecret">Your secret</label>
+          <textarea id="revealedSecret" rows="4" readonly></textarea>
+          <div class="btn-row">
+            <button id="copySecret" class="btn secondary" type="button">Copy</button>
+            <button id="burnSecret" class="btn danger" type="button">Burn / Clear Memory</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card ecosystem">
+      <h2>Coming Next in the Youcognito Virtual Privacy Ecosystem</h2>
+      <div class="companions">
+        <div class="companion"><span class="badge soon">Coming soon</span><h3>GhostScrub</h3><p>Metadata scrubber that removes GPS, camera EXIF, and C2PA tags from photos and PDFs in your browser.</p></div>
+        <div class="companion"><span class="badge soon">Coming soon</span><h3>GhostDrop</h3><p>Burn-after-reading links for sensitive notes and files, with the key kept in the link itself.</p></div>
+      </div>
+      <a class="btn secondary" href="https://youcognito.com" target="_blank" rel="noopener">Visit youcognito.com</a>
+    </section>
+
+    <footer class="foot">
+      <p>Secrets are encrypted with AES-256-GCM in your browser. GhostVault servers never see your secret, passphrase, or image.</p>
+      <p><a href="https://youcognito.com" target="_blank" rel="noopener">Part of the Youcognito Virtual Privacy Ecosystem</a></p>
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
