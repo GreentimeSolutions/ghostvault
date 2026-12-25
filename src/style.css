@@ -147,3 +147,7 @@ textarea:focus, input:focus { outline: 2px solid rgba(34, 211, 238, 0.6); border
 .built-on { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #cfd7f2; }
 .base-mark { width: 12px; height: 12px; border-radius: 3px; background: #0052ff; display: inline-block; }
 .support .mono { font-size: 10px; letter-spacing: -0.3px; }
+.hero { margin: -4px 0 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: rgba(20, 26, 44, 0.55); }
+.hero p { margin: 0; font-size: 15px; color: #dbe3ff; }
+.hero strong { color: var(--cyan); }
+.pass-options { border: 0; background: transparent; }

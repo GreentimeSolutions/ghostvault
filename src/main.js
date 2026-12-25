@@ -56,11 +56,7 @@ function showTab(which) {
 $("tabEncode").addEventListener("click", () => showTab("encode"));
 $("tabExtract").addEventListener("click", () => showTab("extract"));
 
-$("passPill").addEventListener("click", () => {
-  const d = $("passDrawer");
-  d.hidden = !d.hidden;
-  $("passPill").setAttribute("aria-expanded", String(!d.hidden));
-});
+
 
 // ---------- Image helpers ----------
 async function fileToCanvas(file) {
@@ -322,6 +318,7 @@ async function loadExtractBlob(blob, name) {
   state.extractPayload = null;
   state.extractEnvelopeId = null;
   $("extractPreviewWrap").hidden = true;
+  if (state.deferGate) { state.deferGate = false; renderAccessState(); }
   try {
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (isJpeg(bytes)) {
@@ -375,37 +372,30 @@ state.passVerified = false;
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 
+// Gate visibility: hidden while the free first reveal is still available, and right after it
+// succeeds (the support card under the revealed secret is the only ask then). Shown when the
+// user comes back for another reveal after the free first unlock has been used.
+state.deferGate = false;
+
 function renderAccessState() {
-  const pill = $("passPill");
+  const card = $("accessCard");
   const status = $("accessStatus");
   const gate = $("gateSupport");
+  const showGate = (state.trialUsed || state.passVerified) && !state.deferGate;
+  card.hidden = !showGate;
+  $("revealStep").textContent = showGate ? "3" : "2";
+  $("freeNote").hidden = state.trialUsed || state.passVerified;
+  if (!showGate) { gate.hidden = true; return; }
   if (state.passVerified) {
-    pill.classList.add("unlocked");
-    pill.classList.remove("trial");
     gate.hidden = true;
     $("accessTitle").textContent = "Access Pass Verified";
     return;
   }
-  pill.classList.remove("unlocked");
-  if (!state.trialUsed) {
-    pill.classList.add("trial");
-    $("passPillText").textContent = "1 Free Unlock Ready";
-    $("accessTitle").textContent = "Your Free First Unlock";
-    if (!/^Locked|No wallet|Enter a valid|cancelled|Could not|below/.test(status.textContent)) {
-      setStatus(status, "1 Free Unlock Ready. Enter your passphrase below and tap Reveal Secret. No wallet or payment needed.", "ok");
-    }
-    gate.hidden = true;
-  } else {
-    pill.classList.remove("trial");
-    $("passPillText").textContent = "Free Unlock Used";
-    $("accessTitle").textContent = "Free Unlock Used";
-    if (!status.classList.contains("err")) {
-      setStatus(status, "Your free first unlock has been used. Hold 10,000,000 YOUCOG for unlimited unlocks, or support the ecosystem with a voluntary Base donation.", "locked");
-    }
-    gate.hidden = false;
-    $("passOptions").open = true;
+  $("accessTitle").textContent = "Free Unlock Used";
+  if (!status.classList.contains("err")) {
+    setStatus(status, "Your free first unlock has been used. Donate on Base or connect a wallet holding 10,000,000 YOUCOG to reveal more secrets.", "locked");
   }
-  $("passDrawerStatus").textContent = state.trialUsed ? "Free Unlock Used." : "1 Free Unlock Ready.";
+  gate.hidden = false;
 }
 
 function markTrialUsed() {
@@ -429,35 +419,18 @@ async function refreshTrialStatus() {
 function setAccess(access, message) {
   state.access = access;
   state.passVerified = true;
-  $("passPillText").textContent = "Access Pass: Unlocked";
+  state.deferGate = false;
   setStatus($("accessStatus"), message, "ok");
-  $("passDrawerStatus").textContent = message;
-  if (/denied|used/i.test($("revealStatus").textContent)) setStatus($("revealStatus"), "");
+  if (/denied|used|locked/i.test($("revealStatus").textContent)) setStatus($("revealStatus"), "");
   renderAccessState();
-  $("passDrawerStatus").textContent = message;
 }
 
 function denied(message) {
   state.access = null;
   state.passVerified = false;
-  const el = $("accessStatus");
-  setStatus(el, message, "err");
-  $("passDrawerStatus").textContent = message;
-  renderAccessStateKeepingStatus();
-}
-
-function renderAccessStateKeepingStatus() {
-  const pill = $("passPill");
-  pill.classList.remove("unlocked");
-  if (state.trialUsed) {
-    pill.classList.remove("trial");
-    $("passPillText").textContent = "Free Unlock Used";
-    $("gateSupport").hidden = false;
-    $("passOptions").open = true;
-  } else {
-    pill.classList.add("trial");
-    $("passPillText").textContent = "1 Free Unlock Ready";
-  }
+  setStatus($("accessStatus"), message, "err");
+  renderAccessState();
+  if (state.trialUsed) setStatus($("accessStatus"), message, "err");
 }
 
 async function checkAccess(body, busyEl) {
@@ -629,13 +602,14 @@ $("revealBtn").addEventListener("click", async () => {
     const { status: s, data } = await api("/api/unlock", body);
     if (s === 403) {
       if (data.trialUsed) markTrialUsed();
+      state.deferGate = false;
       $("revealedSecret").value = "";
       $("revealResult").hidden = true;
       $("postUnlockSupport").hidden = true;
       if (!state.passVerified) {
         setStatus($("accessStatus"), data.freeTrialAvailable ? (data.error || "That pass could not be verified.") : "Your free first unlock has been used. Hold 10,000,000 YOUCOG for unlimited unlocks, or support the ecosystem with a voluntary Base donation.", data.freeTrialAvailable ? "err" : "locked");
       }
-      renderAccessStateKeepingStatus();
+      renderAccessState();
       if (state.trialUsed && !state.passVerified) {
         $("gateSupport").hidden = false;
         $("gateSupport").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -653,15 +627,16 @@ $("revealBtn").addEventListener("click", async () => {
       setStatus(status, freeTrial ? "Secret revealed with your free first unlock. It was decrypted locally in your browser." : "Secret revealed. It was decrypted locally in your browser.", "ok");
       if (freeTrial) {
         $("postUnlockSupport").hidden = false;
+        state.deferGate = true;
         renderAccessState();
-        $("passDrawerStatus").textContent = "Free Unlock Used.";
+        
       }
     } catch (e) {
       $("revealedSecret").value = "";
       $("revealResult").hidden = true;
       $("postUnlockSupport").hidden = true;
       setStatus(status, (e.message || "Could not decrypt.") + (freeTrial ? " Note: your free first unlock was used for this attempt." : ""), "err");
-      if (freeTrial) renderAccessStateKeepingStatus();
+      if (freeTrial) { state.deferGate = false; renderAccessState(); }
     }
   } catch {
     setStatus(status, "Network error while unlocking. Please try again.", "err");
@@ -691,6 +666,8 @@ $("burnSecret").addEventListener("click", () => {
   setStatus($("detectStatus"), "");
   $("extractFile").value = "";
   setStatus($("revealStatus"), "Burned. The revealed secret and passphrase were cleared from memory.", "ok");
+  state.deferGate = false;
+  renderAccessState();
 });
 
 mountAllSupport();

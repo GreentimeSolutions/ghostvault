@@ -20,15 +20,10 @@
           <a class="eco" href="https://youcognito.com" target="_blank" rel="noopener">Part of the Youcognito Virtual Privacy Ecosystem</a>
         </div>
       </div>
-      <button id="passPill" class="pill" type="button" aria-expanded="false" aria-controls="passDrawer">
-        <span class="dot" id="passDot"></span><span id="passPillText">1 Free Unlock Ready</span>
-      </button>
     </header>
 
-    <section id="passDrawer" class="drawer" hidden>
-      <h2>Your Access Pass</h2>
-      <p class="muted">Hiding a secret is always free, and your <strong>first reveal is free</strong> too. After that, hold <strong>10,000,000 YOUCOG</strong> (the Youcognito community token on Base) for unlimited GhostVault unlocks, or support the ecosystem with a voluntary USDC donation on Base.</p>
-      <p id="passDrawerStatus" class="status">Checking your free unlock...</p>
+    <section class="hero" id="hero">
+      <p>Hide any secret inside a normal photo. 100% in your browser. <strong>Your first reveal is free.</strong></p>
     </section>
 
     <nav class="tabs" role="tablist" aria-label="GhostVault mode">
@@ -94,10 +89,10 @@
     <!-- EXTRACT -->
     <section id="panelExtract" class="panel" role="tabpanel" aria-labelledby="tabExtract" hidden>
       <div class="card">
-        <div class="card-head"><span class="step">1</span><h2>Load a GhostVault PNG</h2></div>
+        <div class="card-head"><span class="step">1</span><h2>Load a PNG</h2></div>
         <label id="extractDrop" class="drop" for="extractFile">
           <input id="extractFile" type="file" accept="image/png,.png,application/octet-stream" />
-          <span class="drop-title">Tap to upload a GhostVault PNG</span>
+          <span class="drop-title">Tap to upload your PNG</span>
           <span class="drop-sub">Use the original PNG. Screenshots or re-saved JPGs lose the hidden data.</span>
         </label>
         <div id="extractPreviewWrap" class="preview" hidden>
@@ -107,14 +102,13 @@
         <p id="detectStatus" class="status" role="status" aria-live="polite"></p>
       </div>
 
-      <div class="card" id="accessCard">
+      <div class="card" id="accessCard" hidden>
         <div class="card-head"><span class="step">2</span><h2 id="accessTitle">Your Free First Unlock</h2></div>
         <p id="accessStatus" class="status ok" role="status" aria-live="polite">1 Free Unlock Ready. Enter your passphrase below and tap Reveal Secret. No wallet or payment needed.</p>
 
         <div id="gateSupport" class="support" hidden></div>
 
-        <details id="passOptions" class="pass-options">
-          <summary>Have a YOUCOG pass or a Base donation? Verify it here</summary>
+        <div id="passOptions" class="pass-options">
           <div class="path">
             <h3>10,000,000 YOUCOG Community Token Pass</h3>
             <button id="connectWallet" class="btn secondary" type="button">Connect Base Wallet</button>
@@ -135,11 +129,11 @@
             </div>
             <p class="muted small">A verified donation of 1.00 USDC or more on Base to <span class="mono pay-addr"></span> unlocks more reveals.</p>
           </div>
-        </details>
+        </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><span class="step">3</span><h2>Reveal</h2></div>
+        <div class="card-head"><span class="step" id="revealStep">2</span><h2>Reveal</h2><span class="badge free" id="freeNote">Your first reveal is free</span></div>
         <label class="lbl" for="extractPass">Passphrase</label>
         <div class="field-wrap">
           <input id="extractPass" type="password" placeholder="The passphrase used when hiding" autocomplete="off" />
