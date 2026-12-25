@@ -331,6 +331,7 @@ function setAccess(access, message) {
     setStatus($("accessStatus"), message, "ok");
     $("accessStatus").classList.add("ok");
     $("passDrawerStatus").textContent = message;
+    if (/denied/i.test($("revealStatus").textContent)) setStatus($("revealStatus"), "");
   } else {
     pill.classList.remove("unlocked");
     $("passPillText").textContent = "Access Pass: Locked";
