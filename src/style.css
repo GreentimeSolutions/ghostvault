@@ -151,3 +151,5 @@ textarea:focus, input:focus { outline: 2px solid rgba(34, 211, 238, 0.6); border
 .hero p { margin: 0; font-size: 15px; color: #dbe3ff; }
 .hero strong { color: var(--cyan); }
 .pass-options { border: 0; background: transparent; }
+
+.logo { border-radius: 10px; image-rendering: pixelated; object-fit: cover; }

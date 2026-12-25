@@ -80,85 +80,27 @@ function drawPreview(target, source) {
   ctx.drawImage(source, 0, 0, target.width, target.height);
 }
 
-function makeSampleGhost() {
+let sampleGhostPromise = null;
+function loadSampleGhostImage() {
+  if (!sampleGhostPromise) {
+    sampleGhostPromise = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => { sampleGhostPromise = null; reject(new Error("Could not load the sample ghost.")); };
+      img.src = "/youcog-ghost.png";
+    });
+  }
+  return sampleGhostPromise;
+}
+
+async function makeSampleGhost() {
+  const img = await loadSampleGhostImage();
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 512;
-  const ctx = c.getContext("2d");
-  const bg = ctx.createLinearGradient(0, 0, 512, 512);
-  bg.addColorStop(0, "#0b1026");
-  bg.addColorStop(0.55, "#1b1140");
-  bg.addColorStop(1, "#062a33");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 512);
-  // stars
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 90; i++) {
-    ctx.fillStyle = "rgba(255,255,255," + (0.25 + rnd() * 0.6).toFixed(2) + ")";
-    ctx.beginPath();
-    ctx.arc(rnd() * 512, rnd() * 512, rnd() * 1.8 + 0.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // rainbow trail
-  const colors = ["#ff4d6d", "#ff9f1c", "#ffe66d", "#4ade80", "#22d3ee", "#a78bfa"];
-  colors.forEach((col, i) => {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 9;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(150, 330 + i * 9);
-    ctx.bezierCurveTo(110, 400 + i * 6, 70, 420 + i * 5, 20, 470 + i * 4);
-    ctx.stroke();
-  });
-  // glow
-  const glow = ctx.createRadialGradient(270, 250, 40, 270, 250, 210);
-  glow.addColorStop(0, "rgba(34,211,238,0.35)");
-  glow.addColorStop(1, "rgba(34,211,238,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 512, 512);
-  // ghost body
-  const body = ctx.createLinearGradient(0, 90, 0, 440);
-  body.addColorStop(0, "#ffffff");
-  body.addColorStop(1, "#c7f4fb");
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(150, 440);
-  ctx.lineTo(150, 230);
-  ctx.bezierCurveTo(150, 120, 200, 80, 270, 80);
-  ctx.bezierCurveTo(340, 80, 390, 120, 390, 230);
-  ctx.lineTo(390, 440);
-  const waves = 6;
-  const w = 240 / waves;
-  for (let i = 0; i < waves; i++) {
-    const x = 390 - i * w;
-    ctx.quadraticCurveTo(x - w / 2, i % 2 === 0 ? 405 : 470, x - w, 440);
-  }
-  ctx.closePath();
-  ctx.fill();
-  // eyes
-  ctx.fillStyle = "#0b1026";
-  ctx.beginPath(); ctx.ellipse(232, 225, 15, 22, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(308, 225, 15, 22, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath(); ctx.arc(237, 217, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(313, 217, 5, 0, Math.PI * 2); ctx.fill();
-  // smile
-  ctx.strokeStyle = "#0b1026";
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(270, 262, 18, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-  // blush
-  ctx.fillStyle = "rgba(251,113,133,0.45)";
-  ctx.beginPath(); ctx.ellipse(205, 262, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(335, 262, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
-  // little duck
-  ctx.fillStyle = "#fde047";
-  ctx.beginPath(); ctx.ellipse(420, 400, 34, 24, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(444, 372, 17, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#fb923c";
-  ctx.beginPath(); ctx.moveTo(458, 370); ctx.lineTo(478, 376); ctx.lineTo(458, 382); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#0b1026";
-  ctx.beginPath(); ctx.arc(448, 368, 2.8, 0, Math.PI * 2); ctx.fill();
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, 512, 512);
   return c;
 }
 
@@ -199,8 +141,10 @@ $("encodeFile").addEventListener("change", async (e) => {
   }
 });
 
-$("sampleGhost").addEventListener("click", () => {
-  setEncodeImage(makeSampleGhost(), "Sample Ghost");
+$("sampleGhost").addEventListener("click", async () => {
+  let ghost;
+  try { ghost = await makeSampleGhost(); } catch (e) { return setStatus($("encodeStatus"), e.message, "err"); }
+  setEncodeImage(ghost, "Sample Ghost");
   setStatus($("encodeStatus"), "Sample Ghost loaded. Add your secret and passphrase, then tap Hide Secret.", "ok");
 });
 
